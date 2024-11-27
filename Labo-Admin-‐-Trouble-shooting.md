@@ -83,32 +83,46 @@ Le message `"Name or service not known"` et les observations dans **Wireshark** 
 Il faut corriger la configuration du serveur **DNS** en modifiant le paramètre `listen-on` dans le fichier de configuration du **SOA**. Le paramètre `listen-on` doit être configuré pour écouter sur le réseau interne, par exemple `192.168.0.0` mais j’ai préféré configurer `listen-on` en `any`, pour qu’il puisse écouter sur toutes les interfaces, en modifiant la ligne suivante dans le fichier de configuration **`named.conf`** : `listen-on { any; };`
 
 
+
+
 # TROUBLESHOOTING 3
 
 ## Identification du problème
 
-1.	Le ping vers www.google.com fonctionne : Cela montre que la connectivité Internet fonctionne correctement.
+1.	Le `ping` vers **www.google.com** fonctionne : Cela montre que la connectivité **Internet** fonctionne correctement.
 
-2.	Le ping vers www.woodytoys.lab échoue, erreur : "Name or service not known" : Cela signifie que le serveur DNS ne parvient pas à résoudre le domaine www.woodytoys.lab. Le problème semble être lié à une mauvaise configuration du serveur DNS, empêchant la résolution correcte de ce domaine.
+2.	Le `ping` vers **www.woodytoys.lab** échoue, `erreur : "Name or service not known"` : Cela signifie que le serveur **DNS** ne parvient pas à résoudre le domaine **www.woodytoys.lab**. Le problème semble être lié à une mauvaise configuration du serveur **DNS**, empêchant la résolution correcte de ce domaine.
 
-
-
-
-
+![ping vers woodytoys lab fonctionne pas](https://github.com/user-attachments/assets/fd384f0c-32da-427d-a5ed-d026e777db8a)
 
 
 
 ## Collecte des symptômes
+Tout d'abord, un test de `ping` a été effectué depuis le poste de travail direction vers le domaine www.woodytoys.lab. Le message d'erreur `"Name or service not known"` a clairement indiqué qu'il y avait un échec dans la résolution **DNS** pour ce domaine, confirmant que le serveur DNS ne parvenait pas à résoudre le nom interne. 
 
+Ensuite, **Wireshark** a été lancé sur le poste de travail direction afin de capturer le trafic **DNS** et observer les requêtes et réponses. L'analyse des données retournées a révélé un message indiquant : `"Standart query response 0x1018 No such name PTR 4.0.168.192.in-addr.arpa SOA..."`. Ce message suggère qu'il y a un problème de résolution du nom **www.woodytoys.lab**, probablement lié à l'absence d'enregistrement pour ce domaine dans la configuration **DNS**.
 
+Enfin, un test avec `dig` a également été réalisé sur le poste de travail direction pour interroger le domaine **www.woodytoys.lab**. La réponse retournée par la commande était `"status: NXDOMAIN"`, ce qui signifie que le serveur **DNS** ne connaît pas ce nom de domaine. Ce message pointe vers un problème dans la configuration du serveur **DNS**, sûrement lié à des zones DNS non définies ou mal configurées pour ce domaine.
 
+![le dig du woodytoys lab](https://github.com/user-attachments/assets/e95632a8-1f25-4824-aa90-640953c044a5)
+
+Ces résultats ont permis de cerner le problème, en indiquant que la configuration des zones **DNS** était peut-être incomplète ou incorrecte.
 
 ## Description du problème 
 
+L'erreur se situe dans la configuration du fichier `named.conf` du serveur **DNS** (résolveur). Il manquait les configurations des zones **DNS** pour `woodytoys.lab` et `0.168.192.in-addr.arpa`, ce qui empêchait la résolution correcte des noms pour ces domaines.
 
+Les symptômes (`ping` échoué avec `"Name or service not known"` et réponse `"NXDOMAIN"` de `dig`) montrent que le serveur **Resolveur **ne connaît pas les zones **DNS** nécessaires pour résoudre les noms internes. L'absence des configurations de zone dans `named.conf` empêche la résolution du domaine **www.woodytoys.lab**.
 
 
 ## Proposition de solution 
 
+Il faut ajouter la configuration des zones manquantes dans le fichier named.conf du résolveur, comme suit :
 
+![ajout des zone pour rgler le problème](https://github.com/user-attachments/assets/bde03833-2a1d-45fc-8bd0-6fe867b0a1b2)
 
+Après avoir ajouté les zones dans named.conf et redémarré les services, j’ai executé les commandes `ping www.woodytoys.lab` et `dig www.woodytoys.lab` sur les deux postes (**direction** et **atelier**) et les commandes se sont bien exécuter
+
+![RESOLUE preuve que les pings ur les deux poste fonctionne ](https://github.com/user-attachments/assets/bf586d7f-4565-45c3-b555-987100727df5)
+
+![RESOLUE preuve que les dig fonctione sur les deux postes](https://github.com/user-attachments/assets/69767278-9047-4da5-a273-741fd2053202)
