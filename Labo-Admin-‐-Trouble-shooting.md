@@ -1,3 +1,8 @@
+Nom : El Mazani
+Prénom : Mohamed Mokhtar
+date : 27/11/2024
+classe : 2TM1
+
 # TROUBLESHOOTING 1
 
 ## Identification du problème
